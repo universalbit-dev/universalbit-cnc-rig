@@ -18,6 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: snyk
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
 
     permissions:
       contents: read
@@ -54,10 +55,18 @@ jobs:
           fi
 
       - name: Run Snyk test
-        continue-on-error: true
         env:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
-        run: npx --yes snyk@latest test --all-projects --severity-threshold=medium --sarif-file-output=snyk.sarif
+        run: |
+          set +e
+          npx --yes snyk@latest test --all-projects --severity-threshold=medium --sarif-file-output=snyk.sarif
+          code=$?
+          set -e
+          if [ "$code" -eq 3 ]; then
+            echo "No supported target files found (SNYK-CLI-0008), skipping Snyk test."
+            exit 0
+          fi
+          exit "$code"
 
       - name: Upload SARIF to GitHub Security
         uses: github/codeql-action/upload-sarif@v4
@@ -70,4 +79,13 @@ jobs:
         if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
         env:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
-        run: npx --yes snyk@latest monitor --all-projects
+        run: |
+          set +e
+          npx --yes snyk@latest monitor --all-projects
+          code=$?
+          set -e
+          if [ "$code" -eq 3 ]; then
+            echo "No supported target files found (SNYK-CLI-0008), skipping Snyk monitor."
+            exit 0
+          fi
+          exit "$code"

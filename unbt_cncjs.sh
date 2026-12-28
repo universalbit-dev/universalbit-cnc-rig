@@ -260,4 +260,3 @@ echo -e "Useful checks:"
 echo -e "  sudo -u ${REAL_USER} PM2_HOME=${PM2_HOME_DIR} pm2 list"
 echo -e "  sudo -u ${REAL_USER} PM2_HOME=${PM2_HOME_DIR} pm2 logs ${APP_NAME} --lines 100"
 echo -e "  ss -ltnp | grep ${PUBLIC_TLS_PORT}"
-

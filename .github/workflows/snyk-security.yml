@@ -34,9 +34,11 @@ jobs:
           node-version: '22'
 
       - name: Verify Snyk token exists
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
         run: |
-          if [ -z "${{ secrets.SNYK_TOKEN }}" ]; then
-            echo "SNYK_TOKEN secret is not set"
+          if [ -z "$SNYK_TOKEN" ]; then
+            echo "SNYK_TOKEN secret is not set for environment 'snyk'"
             exit 1
           fi
 
@@ -66,6 +68,6 @@ jobs:
 
       - name: Monitor project in Snyk
         if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
-        run: npx --yes snyk@latest monitor --all-projects
         env:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        run: npx --yes snyk@latest monitor --all-projects

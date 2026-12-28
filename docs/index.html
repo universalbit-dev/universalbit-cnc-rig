@@ -27,39 +27,42 @@
     main {
       flex: 1;
       display: flex;
-      padding: 18px;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
     }
     .panel {
-      flex: 1;
-      min-height: 520px;
+      width: 100%;
+      max-width: 920px;
       border: 1px solid var(--border);
       border-radius: 10px;
       background: var(--surface);
+      padding: 32px 24px;
       display: flex;
       flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      padding: 32px 24px;
-      gap: 16px;
+      gap: 18px;
     }
-    .panel h1 {
+    .hero {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .hero h1 {
       font-size: 22px;
       font-weight: 600;
     }
-    .panel p {
-      max-width: 680px;
+    .hero p {
       color: var(--muted);
       font-size: 14px;
-      line-height: 1.6;
+      line-height: 1.55;
+      max-width: 720px;
+      margin: 0 auto;
     }
     .cmd-group {
-      width: 100%;
-      max-width: 780px;
       display: flex;
       flex-direction: column;
       gap: 10px;
-      text-align: left;
     }
     .cmd-row {
       display: flex;
@@ -87,8 +90,8 @@
       font-size: 12px;
       text-decoration: none;
       cursor: pointer;
-      transition: border-color 0.15s ease;
       white-space: nowrap;
+      transition: border-color 0.15s ease;
     }
     button:hover, .btn-link:hover {
       border-color: var(--accent);
@@ -98,7 +101,6 @@
       flex-wrap: wrap;
       justify-content: center;
       gap: 10px;
-      margin-top: 4px;
     }
     footer {
       display: flex;
@@ -137,11 +139,13 @@
 <body>
   <main>
     <section class="panel">
-      <h1>CNCjs Self-Hosted Console Wrapper</h1>
-      <p>
-        GitHub Pages serves static files only and cannot run the CNCjs Node.js serial backend.
-        Bootstrap the hardened localhost proxy on Ubuntu with <code>unbt_cncjs.sh</code>.
-      </p>
+      <div class="hero">
+        <h1>UniversalBit CNC Rig — CNCjs</h1>
+        <p>
+          GitHub Pages hosts static files only and cannot run the CNCjs Node.js serial backend.
+          Install and run the hardened localhost TLS proxy on Ubuntu using <code>unbt_cncjs.sh</code>.
+        </p>
+      </div>
 
       <div class="cmd-group">
         <div class="cmd-row">
@@ -190,3 +194,4 @@
   </script>
 </body>
 </html>
+

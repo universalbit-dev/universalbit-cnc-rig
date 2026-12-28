@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UniversalBit CNC Rig — CNCjs</title>
+  <style>
+    :root {
+      --bg: #0f111a;
+      --surface: #161925;
+      --surface-2: #1c2030;
+      --border: #262c40;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
+      --cdn: #e84d3d;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 18px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+    .status-pill[data-state="loading"] .status-dot { background: var(--warn); }
+    .status-pill[data-state="loaded"] .status-dot { background: var(--ok); }
+    .status-pill[data-state="error"] .status-dot { background: var(--err); }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .controls input {
+      width: 280px;
+      max-width: 100%;
+      padding: 7px 11px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+    }
+    .controls input:focus {
+      outline: 2px solid rgba(56, 189, 248, 0.35);
+      border-color: var(--accent);
+    }
+    button, .btn-link {
+      padding: 7px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 12px;
+      text-decoration: none;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    button:hover, .btn-link:hover {
+      border-color: var(--accent);
+    }
+    button.primary {
+      background: #0c4a6e;
+      border-color: #0284c7;
+    }
+
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 14px 18px;
+      gap: 12px;
+    }
+    .viewport {
+      position: relative;
+      flex: 1;
+      min-height: 500px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      background: var(--surface);
+    }
+    iframe {
+      width: 100%;
+      height: 100%;
+      min-height: 500px;
+      border: 0;
+      display: none;
+      background: #fff;
+    }
+    iframe.active {
+      display: block;
+    }
+    .fallback {
+      height: 100%;
+      min-height: 500px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 28px;
+      gap: 14px;
+    }
+    .fallback.hidden {
+      display: none;
+    }
+    .fallback h1 {
+      font-size: 20px;
+      font-weight: 600;
+    }
+    .fallback p {
+      max-width: 680px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.55;
+    }
+    .notice {
+      display: none;
+      max-width: 680px;
+      padding: 10px 14px;
+      border-radius: 6px;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      background: rgba(245, 158, 11, 0.1);
+      color: #fde68a;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+    .notice.show {
+      display: block;
+    }
+    .cmd-group {
+      width: 100%;
+      max-width: 780px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      text-align: left;
+    }
+    .cmd-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+    }
+    .cmd-row code {
+      flex: 1;
+      overflow-x: auto;
+      white-space: nowrap;
+      color: var(--accent);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 12px 18px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+    }
+    .cdn-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      text-decoration: none;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+    }
+    .cdn-link:hover {
+      border-color: var(--cdn);
+    }
+    .cdn-diamond {
+      width: 9px;
+      height: 9px;
+      background: var(--cdn);
+      transform: rotate(45deg);
+      border-radius: 1px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span>UniversalBit CNC Rig — CNCjs</span>
+      <span id="statusPill" class="status-pill" data-state="idle">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span id="statusText">Idle</span>
+      </span>
+    </div>
+
+    <form id="urlForm" class="controls">
+      <input
+        id="cncUrl"
+        type="url"
+        placeholder="https://your-cncjs-proxy:8443"
+        aria-label="CNCjs instance URL"
+      />
+      <button class="primary" type="submit">Load</button>
+      <button id="openTabBtn" type="button">Open Tab</button>
+      <button id="clearBtn" type="button">Reset</button>
+    </form>
+  </header>
+
+  <main>
+    <div class="viewport">
+      <iframe
+        id="cncFrame"
+        title="CNCjs Dashboard"
+        allow="fullscreen"
+        referrerpolicy="no-referrer"
+      ></iframe>
+
+      <div id="fallback" class="fallback">
+        <h1>CNCjs Self-Hosted Console Wrapper</h1>
+        <p>
+          GitHub Pages serves static files only and cannot run the CNCjs Node.js serial backend.
+          Enter a reachable CNCjs proxy URL above (with WebSockets and framing allowed), or
+          bootstrap the hardened localhost proxy on Ubuntu with <code>unbt_cncjs.sh</code>.
+        </p>
+
+        <div id="frameNotice" class="notice"></div>
+
+        <div class="cmd-group">
+          <div class="cmd-row">
+            <code id="cmdCdn">curl -fsSL https://cdn.jsdelivr.net/gh/universalbit-dev/universalbit-cnc-rig@main/unbt_cncjs.sh | sudo bash</code>
+            <button type="button" data-copy="cmdCdn">Copy CDN</button>
+          </div>
+          <div class="cmd-row">
+            <code id="cmdRaw">curl -fsSL https://raw.githubusercontent.com/universalbit-dev/universalbit-cnc-rig/main/unbt_cncjs.sh | sudo bash</code>
+            <button type="button" data-copy="cmdRaw">Copy Raw</button>
+          </div>
+        </div>
+
+        <div class="actions">
+          <a class="btn-link" href="https://github.com/universalbit-dev/universalbit-cnc-rig" target="_blank" rel="noopener noreferrer">Repository</a>
+          <a class="btn-link" href="https://github.com/universalbit-dev/universalbit-cnc-rig/blob/main/unbt_cncjs.sh" target="_blank" rel="noopener noreferrer">Inspect unbt_cncjs.sh</a>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <a
+      class="cdn-link"
+      href="https://cdn.jsdelivr.net/gh/universalbit-dev/universalbit-cnc-rig@main/unbt_cncjs.sh"
+      target="_blank"
+      rel="noopener noreferrer"
+      title="unbt_cncjs.sh via jsDelivr CDN"
+    >
+      <span class="cdn-diamond" aria-hidden="true"></span>
+      <span>JSDELIVR CDN · unbt_cncjs.sh</span>
+    </a>
+  </footer>
+
+  <script>
+    const form = document.getElementById('urlForm');
+    const input = document.getElementById('cncUrl');
+    const openTabBtn = document.getElementById('openTabBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const frame = document.getElementById('cncFrame');
+    const fallback = document.getElementById('fallback');
+    const notice = document.getElementById('frameNotice');
+    const statusPill = document.getElementById('statusPill');
+    const statusText = document.getElementById('statusText');
+
+    const STORAGE_KEY = 'unbt_cncjs_frame_url';
+    let loadTimer = null;
+
+    function setStatus(state, text) {
+      statusPill.dataset.state = state;
+      statusText.textContent = text;
+    }
+
+    function showNotice(msg) {
+      notice.textContent = msg;
+      notice.classList.add('show');
+    }
+
+    function clearNotice() {
+      notice.textContent = '';
+      notice.classList.remove('show');
+    }
+
+    function syncQueryParam(urlStr) {
+      const url = new URL(window.location.href);
+      if (urlStr) {
+        url.searchParams.set('url', urlStr);
+      } else {
+        url.searchParams.delete('url');
+      }
+      window.history.replaceState({}, '', url);
+    }
+
+    function resetFrame(message) {
+      clearTimeout(loadTimer);
+      frame.removeAttribute('src');
+      frame.classList.remove('active');
+      fallback.classList.remove('hidden');
+      localStorage.removeItem(STORAGE_KEY);
+      syncQueryParam('');
+      setStatus('idle', 'Idle');
+      if (message) showNotice(message);
+      else clearNotice();
+    }
+
+    function loadTarget(rawUrl) {
+      const trimmed = (rawUrl || '').trim();
+      if (!trimmed) {
+        resetFrame('');
+        return;
+      }
+
+      let parsed;
+      try {
+        parsed = new URL(trimmed);
+      } catch (_) {
+        resetFrame('Invalid URL. Enter a full http:// or https:// CNCjs endpoint.');
+        return;
+      }
+
+      if (!['http:', 'https:'].includes(parsed.protocol)) {
+        resetFrame('Only http:// and https:// URLs are allowed.');
+        return;
+      }
+
+      clearTimeout(loadTimer);
+      clearNotice();
+      setStatus('loading', 'Loading');
+      frame.classList.add('active');
+      fallback.classList.add('hidden');
+      frame.src = parsed.toString();
+      localStorage.setItem(STORAGE_KEY, parsed.toString());
+      syncQueryParam(parsed.toString());
+
+      // Cross-origin X-Frame-Options / CSP blocks often don't fire a useful error event.
+      loadTimer = setTimeout(() => {
+        if (statusPill.dataset.state === 'loading') {
+          setStatus('error', 'Blocked / Timeout');
+          fallback.classList.remove('hidden');
+          frame.classList.remove('active');
+          showNotice(
+            'Could not display the CNCjs instance inside the iframe. Check TLS trust (self-signed certs fail in browsers), reverse-proxy CSP frame-ancestors, or use "Open Tab".'
+          );
+        }
+      }, 6000);
+    }
+
+    frame.addEventListener('load', () => {
+      if (!frame.getAttribute('src')) return;
+      clearTimeout(loadTimer);
+      setStatus('loaded', 'Connected');
+    });
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      loadTarget(input.value);
+    });
+
+    openTabBtn.addEventListener('click', () => {
+      const target = input.value.trim() || localStorage.getItem(STORAGE_KEY);
+      if (!target) return;
+      try {
+        const parsed = new URL(target);
+        if (['http:', 'https:'].includes(parsed.protocol)) {
+          window.open(parsed.toString(), '_blank', 'noopener,noreferrer');
+        }
+      } catch (_) {}
+    });
+
+    clearBtn.addEventListener('click', () => {
+      input.value = '';
+      resetFrame('');
+    });
+
+    document.querySelectorAll('[data-copy]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const el = document.getElementById(btn.dataset.copy);
+        if (!el) return;
+        try {
+          await navigator.clipboard.writeText(el.textContent.trim());
+          const prev = btn.textContent;
+          btn.textContent = 'Copied';
+          setTimeout(() => { btn.textContent = prev; }, 1200);
+        } catch (_) {}
+      });
+    });
+
+    const params = new URLSearchParams(window.location.search);
+    const initialUrl = params.get('url') || localStorage.getItem(STORAGE_KEY) || '';
+    if (initialUrl) {
+      input.value = initialUrl;
+      loadTarget(initialUrl);
+    }
+  </script>
+</body>
+</html>
